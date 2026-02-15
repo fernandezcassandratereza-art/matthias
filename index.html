@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bubble Store</title>
+
+<style>
+:root{
+  --primary:#ff8ecf;
+  --bg:#fff4fa;
+  --text:#333;
+}
+
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+
+header{
+  background:var(--primary);
+  padding:20px;
+  text-align:center;
+  font-size:24px;
+  font-weight:bold;
+  color:white;
+}
+
+.container{
+  padding:20px;
+  text-align:center;
+}
+
+.products{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:15px;
+  margin-top:20px;
+}
+
+.card{
+  background:white;
+  width:200px;
+  padding:15px;
+  border-radius:15px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+button{
+  background:var(--primary);
+  border:none;
+  padding:8px 12px;
+  border-radius:20px;
+  color:white;
+  cursor:pointer;
+  margin-top:5px;
+  font-size:13px;
+}
+
+button:hover{
+  opacity:0.85;
+}
+
+input{
+  padding:6px;
+  margin:5px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  width:160px;
+}
+
+.admin-panel{
+  display:none;
+  margin-top:25px;
+  padding:15px;
+  background:white;
+  border-radius:15px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+.cart{
+  margin-top:15px;
+  font-weight:bold;
+}
+
+footer{
+  text-align:center;
+  padding:15px;
+  margin-top:30px;
+}
+</style>
+</head>
+<body>
+
+<header id="siteTitle">🛍 Bubble Store</header>
+
+<div class="container">
+
+<div class="cart">
+Cart Items: <span id="cartCount">0</span>
+</div>
+
+<div class="products" id="productList"></div>
+
+<br>
+<button id="adminToggle">⚙ Admin Panel</button>
+
+<div class="admin-panel" id="adminPanel">
+
+<h3>Add Product</h3>
+<input type="text" id="pName" placeholder="Product Name">
+<br>
+<input type="number" id="pPrice" placeholder="Price">
+<br>
+<button id="addProductBtn">Add Product</button>
+
+<hr>
+
+<h3>Customize</h3>
+<input type="text" id="newTitle" placeholder="New Store Title">
+<br>
+<input type="color" id="themeColor">
+<br>
+<button id="saveSettingsBtn">Save Changes</button>
+
+</div>
+
+</div>
+
+<footer>© 2026 Bubble Store</footer>
+
+<script>
+(function(){
+
+// ====== STATE ======
+let products = JSON.parse(localStorage.getItem("products")) || [
+  {name:"Cute Stickers", price:5},
+  {name:"Pastel Hoodie", price:20}
+];
+
+let cartCount = parseInt(localStorage.getItem("cartCount")) || 0;
+
+// ====== ELEMENTS ======
+const productList = document.getElementById("productList");
+const cartCountEl = document.getElementById("cartCount");
+const adminPanel = document.getElementById("adminPanel");
+const adminToggle = document.getElementById("adminToggle");
+const addProductBtn = document.getElementById("addProductBtn");
+const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+
+// ====== INIT ======
+cartCountEl.textContent = cartCount;
+
+function saveProducts(){
+  localStorage.setItem("products", JSON.stringify(products));
+}
+
+function renderProducts(){
+  productList.innerHTML = "";
+  
+  products.forEach(function(product,index){
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const name = document.createElement("h4");
+    name.textContent = product.name;
+
+    const price = document.createElement("p");
+    price.textContent = "$" + product.price;
+
+    const addBtn = document.createElement("button");
+    addBtn.textContent = "Add to Cart";
+    addBtn.onclick = function(){
+      cartCount++;
+      localStorage.setItem("cartCount", cartCount);
+      cartCountEl.textContent = cartCount;
+    };
+
+    const delBtn = document.createElement("button");
+    delBtn.textContent = "Delete";
+    delBtn.style.background = "#ff4d6d";
+    delBtn.onclick = function(){
+      products.splice(index,1);
+      saveProducts();
+      renderProducts();
+    };
+
+    card.appendChild(name);
+    card.appendChild(price);
+    card.appendChild(addBtn);
+    card.appendChild(delBtn);
+
+    productList.appendChild(card);
+  });
+}
+
+addProductBtn.onclick = function(){
+  const name = document.getElementById("pName").value.trim();
+  const price = parseFloat(document.getElementById("pPrice").value);
+
+  if(name !== "" && !isNaN(price) && price >= 0){
+    products.push({name:name, price:price});
+    saveProducts();
+    renderProducts();
+    document.getElementById("pName").value = "";
+    document.getElementById("pPrice").value = "";
+  } else {
+    alert("Enter valid product name and price.");
+  }
+};
+
+adminToggle.onclick = function(){
+  adminPanel.style.display = adminPanel.style.display === "block" ? "none" : "block";
+};
+
+saveSettingsBtn.onclick = function(){
+  const newTitle = document.getElementById("newTitle").value.trim();
+  const color = document.getElementById("themeColor").value;
+
+  if(newTitle !== ""){
+    document.getElementById("siteTitle").textContent = newTitle;
+    localStorage.setItem("siteTitle", newTitle);
+  }
+
+  if(color){
+    document.documentElement.style.setProperty("--primary", color);
+    localStorage.setItem("themeColor", color);
+  }
+};
+
+// ====== LOAD SAVED SETTINGS ======
+window.addEventListener("load", function(){
+  renderProducts();
+
+  const savedTitle = localStorage.getItem("siteTitle");
+  const savedColor = localStorage.getItem("themeColor");
+
+  if(savedTitle){
+    document.getElementById("siteTitle").textContent = savedTitle;
+  }
+
+  if(savedColor){
+    document.documentElement.style.setProperty("--primary", savedColor);
+  }
+});
+
+})();
+</script>
+
+</body>
+</html>
